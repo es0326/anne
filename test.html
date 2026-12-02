@@ -452,7 +452,8 @@ function partLabel(kind){ return kind === "ox" ? "O·X" : kind === "mc" ? "객�
    문제는 종이 교재로 풀고, 앱에는 정답표만 넣음 → 학생은 번호별로 답만 넣고 바로 맞고 틀림을 봄.
    문항의 q 가 모두 비어 있으면 '답만 입력' 시험. 채점은 되새김과 같은 규칙(O·X / 객관식 번호 / 빈칸은 핵심어) */
 function isKeyTest(parts){ var its = flatItems(parts); return its.length > 0 && its.every(function(x){ return !trimStr(x.item.q); }); }
-function kindLabel(parts, kind){ return kind === "write" && isKeyTest(parts) ? "빈칸" : partLabel(kind); }
+function isVocTest(parts){ return (parts || []).some(function(p){ return p.type === "write" && /어휘/.test(p.title || ""); }); }   // 어휘 시험(뜻 → 낱말, 2026-12-02 춘향전 어휘)
+function kindLabel(parts, kind){ return kind === "write" && isKeyTest(parts) ? "빈칸" : kind === "write" && isVocTest(parts) ? "어휘" : partLabel(kind); }
 // parts → 정답표 글 (편집 화면에서 고치기용, parseKey 의 반대)
 function keyToText(parts){
   return (parts || []).map(function(p){
@@ -808,8 +809,8 @@ function runStudent(){
     var ST;
     try { ST = await api.status(SES.token, testId); } catch(e){ if (lost(e)) return; holder.innerHTML = ""; holder.appendChild(el("div", { class: "err", text: e.message })); return; }
     holder.innerHTML = "";
-    var items = flatItems(T.parts), N = items.length, KEY = isKeyTest(T.parts);   // KEY: 내신 1차 답만 입력
-    function whyT(w){ return KEY && w === "write" ? "빈칸 답이 틀렸어요" : WHY_TEXT[w]; }
+    var items = flatItems(T.parts), N = items.length, KEY = isKeyTest(T.parts), VOC = isVocTest(T.parts);   // KEY: 내신 1차 답만 입력 · VOC: 어휘 시험
+    function whyT(w){ return KEY && w === "write" ? "빈칸 답이 틀렸어요" : VOC && w === "write" ? "답을 다시 생각해 보세요" : WHY_TEXT[w]; }
     var stage = ST.stage || 0, first = ST.first || [], fin = ST.third || ST.second || first, marks = ST.marks || [], why = ST.why || [];
     var retry = ST.retry || 1, limit = ST.limit_min || RETRY_MIN;
     var skew = ST.server_now ? Date.now() - new Date(ST.server_now).getTime() : 0;      // 서버 시계와 기기 시계 차이
@@ -858,7 +859,7 @@ function runStudent(){
     else if (stage === 1){
       head.appendChild(el("h3", { text: N + "문제 중 " + okN + "문제 맞았어요" }));
       var cnts = {}; why.forEach(function(w){ if (w) cnts[w] = (cnts[w] || 0) + 1; });
-      var parts = [["mc", "보기를 잘못 고름"], ["ox", "O·X를 잘못 고름"], ["fix", "고쳐 쓴 부분이 틀림"], ["write", KEY ? "빈칸이 틀림" : "풀이가 틀림"], ["none", "안 풂"]]
+      var parts = [["mc", "보기를 잘못 고름"], ["ox", "O·X를 잘못 고름"], ["fix", "고쳐 쓴 부분이 틀림"], ["write", KEY ? "빈칸이 틀림" : VOC ? "답이 틀림" : "풀이가 틀림"], ["none", "안 풂"]]
         .filter(function(p){ return cnts[p[0]]; }).map(function(p){ return p[1] + " " + cnts[p[0]]; });
       if (parts.length) head.appendChild(el("p", { class: "sub", text: "틀린 문제 " + wrongN + "개 · " + parts.join(" · ") }));
       if (!started){
@@ -957,7 +958,7 @@ function runStudent(){
           }
         } else {
           if (canEdit){
-            var ta = KEY ? el("input", { type: "text", class: "keyin", placeholder: "빈칸에 들어갈 말", autocomplete: "off", "aria-label": itemNo(x, KEY) + "번 빈칸" })
+            var ta = KEY || VOC ? el("input", { type: "text", class: "keyin", placeholder: VOC ? "알맞은 말을 써요" : "빈칸에 들어갈 말", autocomplete: "off", "aria-label": itemNo(x, KEY) + (VOC ? "번 답" : "번 빈칸") })
                          : el("textarea", { placeholder: "현대어로 풀이해 써요", "aria-label": itemNo(x, KEY) + "번 풀이" });
             ta.value = cur[x.n] || "";
             ta.addEventListener("input", function(){ cur[x.n] = ta.value; saveDraft(); count(); });

@@ -85,3 +85,6 @@ create policy "owner manages exam scores" on public.exam_scores
 
 grant select, insert, update, delete on public.exams       to authenticated;
 grant select, insert, update, delete on public.exam_scores to authenticated;
+
+-- 2026-12-16: 서술형(논술형) 문항마다 학생이 쓴 답 · 감점 까닭 ["…", "", …]
+alter table public.exam_scores add column if not exists essay_note jsonb not null default '[]'::jsonb;

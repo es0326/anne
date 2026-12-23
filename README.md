@@ -6,6 +6,7 @@
 |---|---|
 | 청연 독서 (독서논술 숙제) | `reading.html` |
 | 청연 되새김 (고전문학) | `test.html` |
+| 청연 출석 (출석 · 보강, 선생님만) | `attendance.html` (표는 `supabase/attendance.sql`, `students.sql` 다음에 한 번 실행. `?demo=1`은 지어낸 학생으로 체험) |
 | 품사 시험지 | `quiz.html` (2026-10-19 `index.html`에서 옮김. 예전 `…/?quiz=` 학생 링크는 첫 화면이 자동으로 넘겨 줌) |
 
 학생은 첫 화면을 쓰지 않고, 숙제마다 받은 학생 링크로 바로 들어갑니다. 세 도구는 같은 Supabase 로그인을 씁니다.
